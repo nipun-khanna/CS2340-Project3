@@ -1,4 +1,5 @@
 {% extends "knowledge_base/base.html" %}
+{% load static %}
 
 {% block content %}
 <header>
@@ -18,7 +19,7 @@
 
 <p class="notice">This gives general health information from trusted public sources. It is not medical advice. <strong>In an emergency, call 911.</strong></p>
 
-<form method="post">
+<form method="post" id="question-form">
   {% csrf_token %}
   <label for="question">Your question</label>
   <textarea id="question" name="question" rows="3" maxlength="{{ max_length }}" required placeholder="For example: How can I prevent falls at home?">{{ question }}</textarea>
@@ -32,7 +33,20 @@
 {% if result %}
   <section aria-live="polite">
     <h2>Answer</h2>
-    <div class="answer">{{ result.answer|linebreaksbr }}</div>
+    <div class="answer" id="chat-answer" tabindex="0"{% if definition_token %} data-definition-token="{{ definition_token }}" data-definition-url="{% url 'define_selected_term' %}"{% endif %}>{{ result.answer|linebreaksbr }}</div>
+
+    {% if definition_token %}
+      <p class="meta">Select an unfamiliar word or short phrase in the answer to get a simple definition.</p>
+      <button type="button" id="define-selection" class="definition-trigger" hidden>Define selected text</button>
+      <section id="definition-panel" class="definition-panel" aria-live="polite" hidden>
+        <h3>Simple definition</h3>
+        <p><strong id="definition-term"></strong></p>
+        <p id="definition-text"></p>
+        <p class="meta">This explanation is general information, not medical advice.</p>
+        <button type="button" id="close-definition" class="link-button">Close definition</button>
+      </section>
+      <script src="{% static 'knowledge_base/definitions.js' %}" defer></script>
+    {% endif %}
 
     {% if result.sources %}
       <h2>Sources</h2>

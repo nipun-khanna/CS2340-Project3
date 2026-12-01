@@ -107,6 +107,12 @@ See [the sprint video guide](docs/demo-video.md) for a hosted-site walkthrough, 
 
 Run `python manage.py runserver` and open `http://127.0.0.1:8000/`. Anyone can ask a question in everyday language without signing in. Staff tools still require a staff login; there is no public sign-up, so create staff accounts with `createsuperuser` or in Django Admin under Users. The page shows the answer with numbered markers like [1], then a Sources list giving each cited document's title (linked when a verified source URL is set in Admin), publisher, page numbers, and the exact passage. If no passage clears the similarity threshold, or the model says the passages do not answer the question, or it cites nothing valid, the page says no answer was found instead of showing an unsupported answer. Questions are limited to 1,000 characters. Each question costs one embedding call and one chat call.
 
+### Define a term in an answer
+
+After an answer appears, select an unfamiliar medical term or short phrase in the answer and choose **Define selected text**. A short plain-language definition appears below the answer; **Close definition** dismisses it. This works for public visitors without a login and does not alter the original answer or its citations. It requires JavaScript and a working `GEMINI_API_KEY`; each definition makes one additional Gemini chat request.
+
+The browser sends the selected phrase with a signed, 30-minute token for the displayed answer to `POST /api/define/`. The server accepts only text present in that answer, limits selections to 100 characters and 12 words, and keeps normal CSRF protection. Gemini receives the term and answer context with instructions to define it briefly and avoid diagnosis or treatment advice. If the meaning is unclear or the provider is unavailable, the page shows a simple fallback or error. Definitions are general AI explanations and are not presented as quotations from the cited documents.
+
 ### HTTP API
 
 Run `python manage.py runserver`, sign in to `/admin/` as a staff user, then issue `POST /api/retrieve/` from the same browser session with `Content-Type: application/json` and the Django `X-CSRFToken` header. An example request body is:

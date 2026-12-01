@@ -8,12 +8,14 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.core import signing
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .models import Document, UsageLog
 from .services.answering import answer_question
+from .services.definitions import define_term
 from .services.evaluation import evaluate_case, load_cases
 from .services.ingestion import discover_pdfs, ingest_file
 from .services.monitoring import WINDOWS_HOURS, performance_report
@@ -23,6 +25,8 @@ from .services.web_ingestion import ingest_url
 
 logger = logging.getLogger(__name__)
 MAX_QUESTION_LENGTH = 1000
+DEFINITION_SALT = "knowledge-base-definition-v1"
+DEFINITION_MAX_AGE_SECONDS = 30 * 60
 
 
 @require_http_methods(["GET", "POST"])
@@ -44,6 +48,10 @@ def ask(request):
             success = True
             try:
                 context["result"] = answer_question(question)
+                if context["result"]["answered"]:
+                    context["definition_token"] = signing.dumps(
+                        {"answer": context["result"]["answer"]}, salt=DEFINITION_SALT,
+                    )
             except Exception:
                 logger.exception("Answering a question failed")
                 context["error"] = "Sorry, answers are unavailable right now. Please try again in a few minutes."
@@ -51,6 +59,37 @@ def ask(request):
                 success = False
             UsageLog.objects.create(question_length=len(question), success=success, response_seconds=time.time() - start)
     return render(request, "knowledge_base/ask.html", context, status=status)
+
+
+@require_POST
+def define_selected_term(request):
+    if request.content_type != "application/json":
+        return JsonResponse({"error": "Content-Type must be application/json"}, status=415)
+    try:
+        payload = json.loads(request.body)
+        if not isinstance(payload, dict) or set(payload) != {"term", "token"}:
+            raise ValueError("Expected a selected term and answer token")
+        term = payload["term"]
+        if not isinstance(term, str):
+            raise ValueError("Select a word or short phrase from the answer")
+        term = " ".join(term.split())
+        if not term or len(term) > 100 or len(term.split()) > 12 or not any(c.isalpha() for c in term):
+            raise ValueError("Select a word or short phrase of at most 100 characters")
+        if not isinstance(payload["token"], str):
+            raise ValueError("Answer context is missing or expired")
+        signed = signing.loads(payload["token"], salt=DEFINITION_SALT,
+                               max_age=DEFINITION_MAX_AGE_SECONDS)
+        answer = signed["answer"]
+        if not isinstance(answer, str) or term not in " ".join(answer.split()):
+            raise ValueError("Select text from the displayed answer")
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError, signing.BadSignature):
+        return JsonResponse({"error": "Select a word or short phrase from the current answer"}, status=400)
+    try:
+        definition = define_term(term, answer)
+    except Exception:
+        logger.exception("Defining a selected term failed")
+        return JsonResponse({"error": "Definition is unavailable right now. Please try again."}, status=503)
+    return JsonResponse({"term": term, "definition": definition})
 
 
 @require_POST
