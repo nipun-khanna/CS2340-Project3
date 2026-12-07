@@ -225,3 +225,4 @@ __marimo__/
 /.playwright-mcp/
 /evaluation-results*.json
 .vercel
+.env.local
