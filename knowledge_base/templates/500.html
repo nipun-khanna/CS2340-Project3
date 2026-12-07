@@ -1,0 +1,11 @@
+{% extends "knowledge_base/base.html" %}
+{% block title %}Something went wrong · CareCompass{% endblock %}
+{% block nav %}{% endblock %}
+{% block content %}
+<div class="center-page">
+  <div class="big" aria-hidden="true">Oops</div>
+  <h1>Something went wrong on our side</h1>
+  <p class="lead" style="margin:.75rem auto 1.5rem">Please try again in a moment. If it keeps happening, let the site team know.</p>
+  <a class="button" href="{% url 'ask' %}">Try again</a>
+</div>
+{% endblock %}

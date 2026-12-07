@@ -1,0 +1,11 @@
+{% extends "knowledge_base/base.html" %}
+{% block title %}Page not found · CareCompass{% endblock %}
+{% block nav %}{% endblock %}
+{% block content %}
+<div class="center-page">
+  <div class="big" aria-hidden="true">404</div>
+  <h1>We can't find that page</h1>
+  <p class="lead" style="margin:.75rem auto 1.5rem">The link may be old or mistyped. You can ask your health question from the home page.</p>
+  <a class="button" href="{% url 'ask' %}">Back to questions</a>
+</div>
+{% endblock %}

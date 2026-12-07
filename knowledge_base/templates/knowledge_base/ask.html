@@ -1,15 +1,18 @@
 {% extends "knowledge_base/base.html" %}
 {% load static %}
 
-{% block content %}
+{% block hero %}
 <section class="hero">
-  <h1>Ask a health question</h1>
-  <p class="lead">Get a clear, plain-language answer from trusted public health sources, with the source shown for every answer.</p>
+  <div class="wrap">
+    <span class="eyebrow">Trusted sources · Every answer cited</span>
+    <h1>Ask a health question,<br>get an answer you can <em>verify</em></h1>
+    <p class="lead">Plain-language answers from trusted public health sources, with the source shown every time.</p>
+  </div>
 </section>
+{% endblock %}
 
-<p class="notice"><span class="alert-icon" aria-hidden="true">⚠️</span><span>This gives general health information from trusted public sources. It is not medical advice. <strong>In an emergency, call 911.</strong></span></p>
-
-<form method="post" id="question-form" class="card">
+{% block content %}
+<form method="post" id="question-form" class="card form-card">
   {% csrf_token %}
   <label for="question">Your question</label>
   <textarea id="question" name="question" rows="3" maxlength="{{ max_length }}" required placeholder="For example: How can I prevent falls at home?">{{ question }}</textarea>
@@ -25,6 +28,13 @@
   </div>
 </form>
 
+<p class="notice"><span class="alert-icon" aria-hidden="true">⚠️</span><span>This gives general health information from trusted public sources. It is not medical advice. <strong>In an emergency, call 911.</strong></span></p>
+
+<div id="loading" class="card skeleton" role="status" hidden>
+  <span class="sr-only">Finding an answer…</span>
+  <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+</div>
+
 {% if error %}
   <p class="error" role="alert"><span class="alert-icon" aria-hidden="true">⛔</span><span>{{ error }}</span></p>
 {% endif %}
@@ -32,7 +42,10 @@
 {% if result %}
   <section aria-live="polite" id="result">
     <div class="card answer-card">
-      <h2>Answer</h2>
+      <div class="answer-head">
+        <h2>Answer</h2>
+        <button type="button" class="secondary copy-btn" id="copy-answer">Copy answer</button>
+      </div>
       <div class="answer" id="chat-answer" tabindex="0"{% if definition_token %} data-definition-token="{{ definition_token }}" data-definition-url="{% url 'define_selected_term' %}"{% endif %}>{{ result.answer|linebreaksbr }}</div>
 
       {% if definition_token %}
@@ -72,6 +85,12 @@
       </div>
     {% endif %}
   </section>
+{% else %}
+  <ol class="steps" aria-label="How it works">
+    <li><div class="step-num" aria-hidden="true">1</div><b>Ask in your own words</b><span>Type any health question, big or small.</span></li>
+    <li><div class="step-num" aria-hidden="true">2</div><b>We check trusted sources</b><span>Public health guides, such as MedlinePlus.</span></li>
+    <li><div class="step-num" aria-hidden="true">3</div><b>Get a clear, cited answer</b><span>Simple wording, with the source one click away.</span></li>
+  </ol>
 {% endif %}
 
 <script>
@@ -80,6 +99,7 @@
   const counter = document.getElementById("question-counter");
   const form = document.getElementById("question-form");
   const button = document.getElementById("ask-button");
+  const loading = document.getElementById("loading");
   const update = () => { counter.textContent = q.maxLength > 0 ? q.value.length + " / " + q.maxLength : ""; };
   q.addEventListener("input", update); update();
   document.querySelectorAll(".chip").forEach((chip) => chip.addEventListener("click", () => {
@@ -87,9 +107,20 @@
   }));
   form.addEventListener("submit", () => {
     if (!q.value.trim()) return;
-    button.textContent = "Finding an answer…";
+    button.innerHTML = '<span class="spinner" aria-hidden="true"></span> Finding an answer…';
+    loading.hidden = false;
     setTimeout(() => { button.disabled = true; }, 0);
   });
+  const copy = document.getElementById("copy-answer");
+  if (copy) copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById("chat-answer").innerText);
+      copy.textContent = "Copied";
+    } catch (_) { copy.textContent = "Select the text to copy"; }
+    setTimeout(() => { copy.textContent = "Copy answer"; }, 2000);
+  });
+  const result = document.getElementById("result");
+  if (result) result.scrollIntoView({ behavior: "smooth", block: "start" });
 })();
 </script>
 {% endblock %}
