@@ -1,14 +1,24 @@
 {% extends "knowledge_base/base.html" %}
-{% block title %}System performance · Health Questions{% endblock %}
+{% block title %}System performance · CareCompass{% endblock %}
 {% block content %}
-<header><h1>System performance and usage</h1><a href="{% url 'developer_tools' %}">Back to developer tools</a></header>
-<p>Response time and failures for questions asked on the main page. Target: 95% of answers within {{ report.target_seconds|floatformat:"-2" }} seconds and no more than {% widthratio report.max_failure_rate 1 100 %}% failures.</p>
-<nav aria-label="Time window">{% for hours, label in windows %}{% if hours == report.hours %}<strong>{{ label }}</strong>{% else %}<a href="?hours={{ hours }}">{{ label }}</a>{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</nav>
+<div class="page-head">
+  <div><h1>System performance and usage</h1></div>
+  <a class="back" href="{% url 'developer_tools' %}">← Back to developer tools</a>
+</div>
+<p class="lead">Response time and failures for questions asked on the main page. Target: 95% of answers within {{ report.target_seconds|floatformat:"-2" }} seconds and no more than {% widthratio report.max_failure_rate 1 100 %}% failures.</p>
+<nav aria-label="Time window" class="segmented">{% for hours, label in windows %}{% if hours == report.hours %}<strong>{{ label }}</strong>{% else %}<a href="?hours={{ hours }}">{{ label }}</a>{% endif %}{% endfor %}</nav>
 {% with s=report.summary %}
-<h2>{{ report.window }}: {{ s.status }}</h2>
+<div class="card">
+<h2 class="{% if s.problems %}status-bad{% else %}status-ok{% endif %}">{{ report.window }}: {{ s.status }}</h2>
 {% if s.requests %}
   {% if s.problems %}<ul class="error" role="alert">{% for problem in s.problems %}<li>{{ problem|capfirst }}</li>{% endfor %}</ul>{% endif %}
-  <table>
+  <div class="stats">
+    <div class="stat"><b>{{ s.requests }}</b><span>Requests</span></div>
+    <div class="stat"><b>{% widthratio s.failure_rate 1 100 %}%</b><span>Failure rate ({{ s.failures }})</span></div>
+    <div class="stat"><b>{{ s.p95_seconds|floatformat:2 }} s</b><span>95th percentile</span></div>
+    <div class="stat"><b>{{ s.average_seconds|floatformat:2 }} s</b><span>Average</span></div>
+  </div>
+  <div class="table-wrap"><table>
     <tr><th scope="row">Requests</th><td>{{ s.requests }}</td></tr>
     <tr><th scope="row">Failures</th><td>{{ s.failures }} ({% widthratio s.failure_rate 1 100 %}%)</td></tr>
     <tr><th scope="row">Average response time</th><td>{{ s.average_seconds|floatformat:2 }} s</td></tr>
@@ -16,21 +26,26 @@
     <tr><th scope="row">95th percentile (p95)</th><td>{{ s.p95_seconds|floatformat:2 }} s</td></tr>
     <tr><th scope="row">Slowest</th><td>{{ s.max_seconds|floatformat:2 }} s</td></tr>
     <tr><th scope="row">Slower than target</th><td>{{ s.slow_requests }}</td></tr>
-  </table>
+  </table></div>
 {% else %}
   <p>No questions were asked in this window.</p>
 {% endif %}
+</div>
 {% endwith %}
 {% if report.recent_logs %}
+<div class="card">
 <h2>Usage log</h2>
 <p class="meta">Most recent {{ report.recent_logs|length }} questions in this window. Question text is not stored.</p>
-<table>
-  <tr><th scope="col">Time</th><th scope="col">Question length</th><th scope="col">Result</th><th scope="col">Response time</th></tr>
-  {% for log in report.recent_logs %}<tr><td>{{ log.created_at }}</td><td>{{ log.question_length }} characters</td><td>{% if log.success %}Answered{% else %}Failed{% endif %}</td><td>{{ log.response_seconds|floatformat:2 }} s</td></tr>{% endfor %}
-</table>
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">Time</th><th scope="col">Question length</th><th scope="col">Result</th><th scope="col">Response time</th></tr></thead>
+  <tbody>{% for log in report.recent_logs %}<tr><td>{{ log.created_at }}</td><td>{{ log.question_length }} characters</td><td>{% if log.success %}<span class="pill pill-ok">Answered</span>{% else %}<span class="pill pill-bad">Failed</span>{% endif %}</td><td>{{ log.response_seconds|floatformat:2 }} s</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
 {% endif %}
 {% if report.recent_failures %}
+<div class="card">
 <h2>Recent failures</h2>
 <ul>{% for log in report.recent_failures %}<li>{{ log.created_at }} after {{ log.response_seconds|floatformat:2 }} s</li>{% endfor %}</ul>
+</div>
 {% endif %}
 {% endblock %}

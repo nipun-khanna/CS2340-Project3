@@ -1,56 +1,74 @@
 {% extends "knowledge_base/base.html" %}
-{% block title %}Developer tools · Health Questions{% endblock %}
+{% block title %}Developer tools · CareCompass{% endblock %}
 {% block content %}
-<header><h1>Developer tools</h1><a href="{% url 'ask' %}">Back to questions</a></header>
-<p>Build the knowledge base and compare chatbot answers with known questions. These tools are available to staff only. <a href="{% url 'monitoring' %}">View system performance</a></p>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-{% if message %}<p class="answer" role="status">{{ message }}</p>{% endif %}
-<h2>Ingest a PDF</h2>
-<p class="meta">Reads a curated file already in the project's data folder.</p>
-<form method="post">
-  {% csrf_token %}<input type="hidden" name="action" value="pdf">
-  <label for="pdf">Dataset PDF</label>
-  <select id="pdf" name="pdf" required>{% for file in files %}<option value="{{ file }}">{{ file }}</option>{% endfor %}</select>
-  <button type="submit">Ingest PDF</button>
-</form>
-<h2>Ingest a webpage</h2>
-<p class="meta">Scrapes readable HTML from a trusted public health article. Unchanged content is skipped. Each ingestion may take a few moments.</p>
-<details><summary>Supported websites</summary><ul>{% for host in allowed_hosts %}<li>{{ host }}</li>{% endfor %}</ul></details>
-<form method="post">
-  {% csrf_token %}<input type="hidden" name="action" value="web">
-  <label for="url">Article URL</label>
-  <input id="url" name="url" type="url" maxlength="200" required placeholder="https://medlineplus.gov/dehydration.html">
-  <button type="submit">Ingest webpage</button>
-</form>
-<h2>Test a known question</h2>
-<p class="meta">Runs the real chatbot and checks expected facts, cited sources, and unrelated-question handling. A PASS is an automated smoke check; review the answer for accuracy, including negation and unsupported claims.</p>
-<form method="post">
-  {% csrf_token %}<input type="hidden" name="action" value="evaluate">
-  <label for="case_id">Known question</label>
-  <select id="case_id" name="case_id" required>{% for case in cases %}<option value="{{ case.id }}">{{ case.question }}</option>{% endfor %}</select>
-  <button type="submit">Test answer</button>
-</form>
+<div class="page-head">
+  <div><h1>Developer tools</h1></div>
+  <a class="back" href="{% url 'ask' %}">← Back to questions</a>
+</div>
+<p class="lead">Build the knowledge base and compare chatbot answers with known questions. These tools are available to staff only. <a href="{% url 'monitoring' %}">View system performance</a></p>
+{% if error %}<p class="error" role="alert"><span class="alert-icon" aria-hidden="true">⛔</span><span>{{ error }}</span></p>{% endif %}
+{% if message %}<p class="success" role="status"><span class="alert-icon" aria-hidden="true">✅</span><span>{{ message }}</span></p>{% endif %}
+
+<div class="card">
+  <h2>Ingest a PDF</h2>
+  <p class="meta">Reads a curated file already in the project's data folder.</p>
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="action" value="pdf">
+    <label for="pdf">Dataset PDF</label>
+    <select id="pdf" name="pdf" required>{% for file in files %}<option value="{{ file }}">{{ file }}</option>{% endfor %}</select>
+    <div class="button-group"><button type="submit">Ingest PDF</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Ingest a webpage</h2>
+  <p class="meta">Scrapes readable HTML from a trusted public health article. Unchanged content is skipped. Each ingestion may take a few moments.</p>
+  <details><summary>Supported websites</summary><ul>{% for host in allowed_hosts %}<li>{{ host }}</li>{% endfor %}</ul></details>
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="action" value="web">
+    <div class="field" style="margin-top:1rem"><label for="url">Article URL</label>
+    <input id="url" name="url" type="url" maxlength="200" required placeholder="https://medlineplus.gov/dehydration.html"></div>
+    <button type="submit">Ingest webpage</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Test a known question</h2>
+  <p class="meta">Runs the real chatbot and checks expected facts, cited sources, and unrelated-question handling. A PASS is an automated smoke check; review the answer for accuracy, including negation and unsupported claims.</p>
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="action" value="evaluate">
+    <label for="case_id">Known question</label>
+    <select id="case_id" name="case_id" required>{% for case in cases %}<option value="{{ case.id }}">{{ case.question }}</option>{% endfor %}</select>
+    <div class="button-group"><button type="submit">Test answer</button></div>
+  </form>
+</div>
+
 {% if evaluation %}
-<section aria-live="polite">
-  <h2>{{ evaluation.status }}: {{ evaluation.question }}</h2>
+<section class="card" aria-live="polite">
+  <h2><span class="pill {% if evaluation.status == 'PASS' %}pill-ok{% else %}pill-bad{% endif %}">{{ evaluation.status }}</span> {{ evaluation.question }}</h2>
   <p><strong>Reference answer:</strong> {{ evaluation.expected_answer }}</p>
   {% if evaluation.expected_title %}<p><strong>Expected source:</strong> {{ evaluation.expected_title }}</p>{% endif %}
-  {% if evaluation.error %}<p class="error">{{ evaluation.error }}</p>{% else %}
+  {% if evaluation.error %}<p class="error"><span>{{ evaluation.error }}</span></p>{% else %}
     <p><strong>Generated answer:</strong></p><div class="answer">{{ evaluation.answer|linebreaksbr }}</div>
-    <ul>{% for name, passed in evaluation.checks.items %}<li>{{ name }}: {% if passed %}PASS{% else %}REVIEW{% endif %}</li>{% endfor %}</ul>
+    <ul class="check-list" style="margin-top:1rem">{% for name, passed in evaluation.checks.items %}<li><span class="pill {% if passed %}pill-ok{% else %}pill-bad{% endif %}">{{ name }}: {% if passed %}PASS{% else %}REVIEW{% endif %}</span></li>{% endfor %}</ul>
     {% if evaluation.missing_concepts %}<p>Missing expected concepts: {{ evaluation.missing_concepts }}</p>{% endif %}
     {% for source in evaluation.sources %}<details><summary>[{{ source.number }}] {{ source.title }}</summary><blockquote>{{ source.text }}</blockquote></details>{% endfor %}
   {% endif %}
   <p class="meta">Time: {{ evaluation.elapsed_seconds }} seconds</p>
 </section>
 {% endif %}
-<h2>Knowledge base</h2>
-<p class="meta"><strong>Reload</strong> re-extracts and re-embeds every PDF in the data folder and removes documents whose PDF is gone; web articles are kept. It can take several minutes. <strong>Clear</strong> removes every document, including web articles; the PDF files are not deleted.</p>
-<form method="post">
-  {% csrf_token %}
-  <label><input type="checkbox" name="confirm" value="yes" required> I understand this changes what the chatbot can answer from</label>
-  <button type="submit" name="action" value="reload">Reload knowledge base</button>
-  <button type="submit" name="action" value="clear">Clear knowledge base</button>
-</form>
-<ul class="sources">{% for document in documents %}<li><strong>{{ document.title }}</strong><br><span class="meta">{{ document.status }} · {{ document.chunk_count }} chunks</span>{% if document.source_url %}<br><a href="{{ document.source_url }}" target="_blank" rel="noopener noreferrer">Original source</a>{% endif %}</li>{% empty %}<li>No documents yet. Ingest a source above to get started.</li>{% endfor %}</ul>
+
+<div class="card">
+  <h2>Knowledge base</h2>
+  <p class="meta"><strong>Reload</strong> re-extracts and re-embeds every PDF in the data folder and removes documents whose PDF is gone; web articles are kept. It can take several minutes. <strong>Clear</strong> removes every document, including web articles; the PDF files are not deleted.</p>
+  <form method="post">
+    {% csrf_token %}
+    <label><input type="checkbox" name="confirm" value="yes" required> I understand this changes what the chatbot can answer from</label>
+    <div class="button-group">
+      <button type="submit" name="action" value="reload" class="secondary">Reload knowledge base</button>
+      <button type="submit" name="action" value="clear" class="danger">Clear knowledge base</button>
+    </div>
+  </form>
+  <ul class="doc-list">{% for document in documents %}<li><span><strong>{{ document.title }}</strong><br><span class="meta">{{ document.status }} · {{ document.chunk_count }} chunks</span></span>{% if document.source_url %}<a href="{{ document.source_url }}" target="_blank" rel="noopener noreferrer">Original source</a>{% endif %}</li>{% empty %}<li>No documents yet. Ingest a source above to get started.</li>{% endfor %}</ul>
+</div>
 {% endblock %}
