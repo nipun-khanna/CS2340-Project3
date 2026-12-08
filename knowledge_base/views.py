@@ -61,6 +61,12 @@ def ask(request):
     return render(request, "knowledge_base/ask.html", context, status=status)
 
 
+@require_http_methods(["GET"])
+def saved_answers(request):
+    # Saved answers live only in the visitor's browser, so the server never stores health questions.
+    return render(request, "knowledge_base/saved.html")
+
+
 @require_POST
 def define_selected_term(request):
     if request.content_type != "application/json":

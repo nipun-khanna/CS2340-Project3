@@ -44,8 +44,17 @@
     <div class="card answer-card">
       <div class="answer-head">
         <h2>Answer</h2>
-        <button type="button" class="secondary copy-btn" id="copy-answer">Copy answer</button>
+        <div class="answer-actions">
+          <button type="button" class="secondary copy-btn" id="copy-answer">Copy answer</button>
+          {% if result.answered %}<button type="button" class="secondary copy-btn" id="save-answer" hidden>Save answer</button>{% endif %}
+        </div>
       </div>
+      {% if result.answered %}
+        <p id="save-done" class="success" role="status" hidden><span class="alert-icon" aria-hidden="true">✅</span><span>Saved on this device. <a href="{% url 'saved_answers' %}">View saved answers</a></span></p>
+        <p id="save-error" class="error" role="alert" hidden><span class="alert-icon" aria-hidden="true">⛔</span><span></span></p>
+        {{ result|json_script:"answer-data" }}
+        <script src="{% static 'knowledge_base/saved_answers.js' %}" defer></script>
+      {% endif %}
       <div class="answer" id="chat-answer" tabindex="0"{% if definition_token %} data-definition-token="{{ definition_token }}" data-definition-url="{% url 'define_selected_term' %}"{% endif %}>{{ result.answer|linebreaksbr }}</div>
 
       {% if definition_token %}

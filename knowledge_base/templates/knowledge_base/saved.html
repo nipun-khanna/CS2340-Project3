@@ -1,0 +1,22 @@
+{% extends "knowledge_base/base.html" %}
+{% load static %}
+{% block title %}Saved answers · CareCompass{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Saved answers</h1></div>
+  <a class="back" href="{% url 'ask' %}">← Ask a question</a>
+</div>
+
+<p class="notice"><span class="alert-icon" aria-hidden="true">🔒</span><span>Saved answers are kept only in this web browser on this device. Anyone who uses this browser can see them, and clearing your browsing data deletes them.</span></p>
+
+<noscript><p class="error"><span class="alert-icon" aria-hidden="true">⛔</span><span>Saved answers need JavaScript. Please turn it on in your browser settings.</span></p></noscript>
+<p id="saved-error" class="error" role="alert" hidden><span class="alert-icon" aria-hidden="true">⛔</span><span>This browser isn't letting CareCompass read saved answers. Check that cookies and site data are allowed for this site.</span></p>
+<div id="saved-empty" class="card" hidden>
+  <p>You haven't saved any answers yet.</p>
+  <p class="meta">After you ask a question, choose <strong>Save answer</strong> to keep it here.</p>
+  <a class="button" href="{% url 'ask' %}">Ask a question</a>
+</div>
+<ol id="saved-list" class="saved-list" aria-label="Your saved answers"></ol>
+
+<script src="{% static 'knowledge_base/saved_answers.js' %}" defer></script>
+{% endblock %}

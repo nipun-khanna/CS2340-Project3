@@ -113,6 +113,12 @@ After an answer appears, select an unfamiliar medical term or short phrase in th
 
 The browser sends the selected phrase with a signed, 30-minute token for the displayed answer to `POST /api/define/`. The server accepts only text present in that answer, limits selections to 100 characters and 12 words, and keeps normal CSRF protection. Gemini receives the term and answer context with instructions to define it briefly and avoid diagnosis or treatment advice. If the meaning is unclear or the provider is unavailable, the page shows a simple fallback or error. Definitions are general AI explanations and are not presented as quotations from the cited documents.
 
+### Save answers to revisit later
+
+After an answer appears, choose **Save answer** to keep the question, answer, and its cited sources (title, publisher, link, pages, and passage). Open **Saved answers** in the header, or visit `/saved/`, to reopen them newest first or remove them. No sign-in is needed.
+
+Saved answers are kept only in the visitor's own browser (`localStorage`), so the server still never stores question text. They do not follow the visitor to another device, anyone using the same browser can see them, and clearing browsing data deletes them; the page says so. Each is a dated snapshot and is not updated if the documents change. Saving the same question and answer twice keeps one copy. If the browser blocks or runs out of storage, the page says so instead of failing silently. Saving requires JavaScript.
+
 ### HTTP API
 
 Run `python manage.py runserver`, sign in to `/admin/` as a staff user, then issue `POST /api/retrieve/` from the same browser session with `Content-Type: application/json` and the Django `X-CSRFToken` header. An example request body is:

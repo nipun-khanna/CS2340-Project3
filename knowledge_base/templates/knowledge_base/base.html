@@ -114,7 +114,7 @@
     .steps span { color: var(--muted); font-size: 1rem; line-height: 1.5; }
 
     /* Answer */
-    .answer-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .75rem; }
+    .answer-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; margin-bottom: .75rem; }
     .answer-head h2 { margin: 0; }
     .copy-btn { padding: .4rem 1rem; font-size: 1rem; }
     .answer { background: var(--panel); border-left: 5px solid var(--blue); border-radius: 12px; padding: 1.1rem 1.4rem; font-size: 1.2rem; line-height: 1.75; }
@@ -125,6 +125,17 @@
     .definition-panel p { margin: .4rem 0; }
     .definition-trigger[hidden], .definition-panel[hidden], [hidden] { display: none; }
     .tip { display: flex; gap: .5rem; align-items: center; margin-top: .85rem; font-size: 1rem; }
+    .answer-actions { display: flex; gap: .5rem; flex-wrap: wrap; flex: none; max-width: 100%; }
+
+    /* Saved answers */
+    .saved-list { list-style: none; padding: 0; margin: 0; }
+    .saved-item { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: flex-start; }
+    .saved-item > details { flex: 1 1 20rem; margin: 0; min-width: 0; }
+    .saved-item > details > summary { color: var(--text); }
+    .saved-question { font-size: 1.15rem; font-weight: 700; }
+    .saved-date { display: block; font-weight: 400; }
+    .saved-answer { white-space: pre-line; margin: .75rem 0 1rem; }
+    .saved-sources-heading { margin: 0 0 .5rem; }
 
     /* Loading skeleton */
     .skeleton { padding: 1.5rem; }
@@ -206,6 +217,7 @@
       </a>
       <nav class="topnav" aria-label="Account">
         {% block nav %}
+        <a href="{% url 'saved_answers' %}">Saved answers</a>
         {% if user.is_authenticated %}
           {% if user.is_staff %}<a href="{% url 'developer_tools' %}">Developer tools</a>{% endif %}
           <form method="post" action="{% url 'logout' %}">
