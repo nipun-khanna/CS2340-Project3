@@ -3,6 +3,9 @@
   const trigger = document.getElementById("define-selection");
   const panel = document.getElementById("definition-panel");
   if (!answer || !trigger || !panel) return;
+  // Animated cards use transform, which makes fixed descendants position relative to the card.
+  // Place the trigger under body so selection coordinates remain viewport coordinates.
+  document.body.appendChild(trigger);
 
   const termLabel = document.getElementById("definition-term");
   const definitionText = document.getElementById("definition-text");
@@ -26,9 +29,14 @@
     }
     selectedTerm = term;
     const box = range.getBoundingClientRect();
-    trigger.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - 180))}px`;
-    trigger.style.top = `${Math.max(8, Math.min(box.bottom + 8, window.innerHeight - 55))}px`;
     trigger.hidden = false;
+    const width = trigger.offsetWidth;
+    const height = trigger.offsetHeight;
+    const left = box.left + box.width / 2 - width / 2;
+    const below = box.bottom + 8;
+    const top = below + height + 8 <= window.innerHeight ? below : box.top - height - 8;
+    trigger.style.left = `${Math.max(8, Math.min(left, window.innerWidth - width - 8))}px`;
+    trigger.style.top = `${Math.max(8, Math.min(top, window.innerHeight - height - 8))}px`;
   }
 
   answer.addEventListener("mouseup", updateSelection);
@@ -38,6 +46,8 @@
   document.addEventListener("pointerdown", (event) => {
     if (event.target !== trigger && !answer.contains(event.target)) trigger.hidden = true;
   });
+  window.addEventListener("scroll", () => { trigger.hidden = true; }, true);
+  window.addEventListener("resize", () => { trigger.hidden = true; });
 
   trigger.addEventListener("click", async () => {
     const term = selectedTerm;

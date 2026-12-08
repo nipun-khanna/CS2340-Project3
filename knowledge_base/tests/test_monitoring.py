@@ -58,6 +58,6 @@ class MonitoringViewTests(SimpleTestCase):
         self.assertContains(response, "95th percentile (p95)")
         self.assertContains(response, "12.00 s")
         self.assertContains(response, "1 (50%)")
-        self.assertContains(response, "<td>32 characters</td><td>Failed</td><td>0.15 s</td>", html=False)
+        self.assertContains(response, '<td>32 characters</td><td><span class="pill pill-bad">Failed</span></td><td>0.15 s</td>', html=False)
         self.get(staff, "?hours=1")
         report.assert_called_with(1)
